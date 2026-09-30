@@ -42,7 +42,7 @@ namespace FanGuardianWpf
 
 
         const string controllerReleasesUrl = "https://api.github.com/repos/SingularityComputers/FanGuardianController/releases";
-        const string displayReleasesUrl = "https://api.github.com/repos/SingularityComputers/FanGuardianUI/releases";
+        const string displayReleasesUrl = "https://api.github.com/repos/SingularityComputers/FanGuardianDisplay/releases";
 
 
         public MainWindow()
@@ -377,7 +377,7 @@ namespace FanGuardianWpf
 
             try
             {
-                await DownloadFirmware("FanGuardianUI", selectedVersion, $"{displayFirmwareFileBaseName}-{version}.bin", DisplayLogTextBox);
+                await DownloadFirmware("FanGuardianDisplay", selectedVersion, $"{displayFirmwareFileBaseName}-{version}.bin", DisplayLogTextBox);
             }
             catch (Exception ex)
             {
