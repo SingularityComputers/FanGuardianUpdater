@@ -755,55 +755,11 @@
                             <StackPanel>
                                 <TextBlock FontWeight="SemiBold" Foreground="#CCCCCC"
                                            FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13" Margin="0,0,0,6">BOSSA</TextBlock>
-                                <TextBlock Foreground="#FFFFFF" FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="20">
-                                    This program uses the BOSSA CLI binary to flash the FanGuardian controller.
-                                    Released under the BSD license:
-                                </TextBlock>
-                                <TextBlock FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap" Margin="0,0,0,2">
-                                    <Hyperlink NavigateUri="https://raw.githubusercontent.com/shumatech/BOSSA/refs/heads/master/LICENSE"
-                                               RequestNavigate="Hyperlink_RequestNavigate">
-                                        https://raw.githubusercontent.com/shumatech/BOSSA/.../LICENSE
-                                    </Hyperlink>
-                                </TextBlock>
-                                <TextBlock FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap" Margin="0,0,0,24">
-                                    Source: <Hyperlink NavigateUri="https://github.com/shumatech/BOSSA"
-                                                       RequestNavigate="Hyperlink_RequestNavigate">
-                                        https://github.com/shumatech/BOSSA
-                                    </Hyperlink>
-                                </TextBlock>
+                                           FontSize="13" Margin="0,0,0,6" HorizontalAlignment="Center"><Run Language="hu-hu" Text="FanGuardian Updater tool made by Singularity Computers Austrialia."/></TextBlock>
 
                                 <TextBlock FontWeight="SemiBold" Foreground="#CCCCCC"
                                            FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13" Margin="0,0,0,6">esptool</TextBlock>
-                                <TextBlock Foreground="#FFFFFF" FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="20">
-                                    This program uses the esptool CLI binary to flash the FanGuardian display.
-                                    Released under the GNU license:
-                                </TextBlock>
-                                <TextBlock FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap" Margin="0,0,0,2">
-                                    <Hyperlink NavigateUri="https://github.com/espressif/esptool/blob/master/LICENSE"
-                                               RequestNavigate="Hyperlink_RequestNavigate">
-                                        https://github.com/espressif/esptool/.../LICENSE
-                                    </Hyperlink>
-                                </TextBlock>
-                                <TextBlock FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13"
-                                           TextWrapping="Wrap">
-                                    Source: <Hyperlink NavigateUri="https://github.com/espressif/esptool"
-                                                       RequestNavigate="Hyperlink_RequestNavigate">
-                                        https://github.com/espressif/esptool
-                                    </Hyperlink>
-                                </TextBlock>
+                                           FontSize="13" Margin="0,0,0,6" Text=""/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
