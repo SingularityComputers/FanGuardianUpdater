@@ -7,23 +7,29 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>FanGuardianU.ico</ApplicationIcon>
+
+    <!-- Version / publisher metadata (shown in file Properties > Details).
+         CI overrides Version from the git tag, e.g. -p:Version=1.2.0 -->
+    <Version>1.2.0</Version>
+    <AssemblyTitle>FanGuardian Updater</AssemblyTitle>
+    <Product>FanGuardian Updater</Product>
+    <Description>Firmware updater for the FanGuardian Controller and FanGuardian Display</Description>
+    <Company>Singularity Computers</Company>
+    <Authors>Singularity Computers</Authors>
+    <Copyright>Copyright © 2024-2026 Singularity Computers</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
+    <RepositoryUrl>https://github.com/SingularityComputers/FanGuardianUpdater</RepositoryUrl>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="binaries\esptool.exe" />
-    <None Remove="bossac.exe" />
     <None Remove="fg-c.png" />
     <None Remove="fg-d.png" />
     <None Remove="sc-logo.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="binaries\bossac.exe">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="binaries\esptool.exe">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <Content Include="FanGuardianU.ico" />
   </ItemGroup>
 
