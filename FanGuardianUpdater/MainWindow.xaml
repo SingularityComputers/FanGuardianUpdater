@@ -755,7 +755,7 @@
                             <StackPanel>
                                 <TextBlock FontWeight="SemiBold" Foreground="#CCCCCC"
                                            FontFamily="Bahnschrift SemiCondensed"
-                                           FontSize="13" Margin="0,0,0,6" HorizontalAlignment="Center"><Run Language="hu-hu" Text="FanGuardian Updater tool made by Singularity Computers Austrialia."/></TextBlock>
+                                           FontSize="13" Margin="0,0,0,6" HorizontalAlignment="Center" Text="FanGuardian Updater tool made by Singularity Computers Pty Ltd, Australia."/>
 
                                 <TextBlock FontWeight="SemiBold" Foreground="#CCCCCC"
                                            FontFamily="Bahnschrift SemiCondensed"
