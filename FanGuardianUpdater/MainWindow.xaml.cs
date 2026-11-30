@@ -8,6 +8,8 @@ using System.Net.Http;
 
 using Newtonsoft.Json;
 using Microsoft.Win32;
+using FanGuardianWpf.Esp;
+using FanGuardianWpf.Samd;
 
 namespace FanGuardianWpf
 {
@@ -31,9 +33,6 @@ namespace FanGuardianWpf
         string displayPID = "PID_1001";
 
         static string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
-        static string binariesDirectory = System.IO.Path.Combine(baseDirectory, "binaries");
-        static string bossacExePath = System.IO.Path.Combine(binariesDirectory, "bossac.exe");
-        static string esptoolExePath = System.IO.Path.Combine(binariesDirectory, "esptool.exe");
         static string firmwareDir = System.IO.Path.Combine(baseDirectory, "firmwares");
         static string controllerFirmwareFileBaseName = "controller-firmware.bin";
         static string displayFirmwareFileBaseName = "fanguardian-ui";
@@ -144,65 +143,64 @@ namespace FanGuardianWpf
             return null;
         }
 
-        async Task RunWithBOSSAC(string port, string firmwarePath)
+        /// <summary>
+        /// Put the controller into its SAM-BA bootloader (if needed), then flash, verify and reset it.
+        /// </summary>
+        async Task FlashController(string firmwarePath)
         {
             ControllerFlashButton.IsEnabled = false;
 
-            ProcessStartInfo startInfo = new ProcessStartInfo();
-            startInfo.WorkingDirectory = binariesDirectory;
-            startInfo.FileName = bossacExePath;
-            startInfo.Arguments = $"--port={port} -U true -i -e -w -v -b \"{firmwarePath}\" -R";
-            startInfo.RedirectStandardOutput = true;
-            startInfo.RedirectStandardError = true;
-            startInfo.UseShellExecute = false;
-            startInfo.CreateNoWindow = true;
+            void Log(string msg) => Dispatcher.InvokeAsync(() =>
+            {
+                ControllerLogTextBox.AppendText($"{msg}\r\n");
+                ControllerLogTextBox.ScrollToEnd();
+            });
 
             ControllerLogTextBox.AppendText($"Firmware update started...\r\n");
-            ControllerLogTextBox.AppendText($"{startInfo.FileName} {startInfo.Arguments}\r\n");
-
-            Process process = new Process
-            {
-                StartInfo = startInfo,
-            };
-
-            process.OutputDataReceived += (sender, args) =>
-            {
-                if (!string.IsNullOrEmpty(args.Data))
-                {
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        ControllerLogTextBox.AppendText($"{args.Data}\r\n");
-                        ControllerLogTextBox.ScrollToEnd();
-                    });
-                }
-            };
-
-            process.ErrorDataReceived += (sender, args) =>
-            {
-                if (!string.IsNullOrEmpty(args.Data))
-                {
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        ControllerLogTextBox.AppendText($"{args.Data}\r\n");
-                        ControllerLogTextBox.ScrollToEnd();
-                    });
-                }
-            };
+            ControllerLogTextBox.AppendText($"Flashing {firmwarePath}\r\n");
 
             try
             {
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-                await Task.Run(() => process.WaitForExit());
+                await Task.Run(() =>
+                {
+                    string? bootPort = GetComPortByVidPid(controllerVID, controllerBootloaderPID);
+                    if (bootPort == null)
+                    {
+                        string? appPort = GetComPortByVidPid(controllerVID, controllerPID)
+                            ?? throw new SamdFlashException("FanGuardian controller device not connected.");
+
+                        // "1200 baud touch": the firmware resets into the bootloader when the port
+                        // is opened at 1200 baud and DTR drops.
+                        Log($"Resetting {appPort} into bootloader...");
+                        using (var touch = new SerialPort(appPort, 1200))
+                        {
+                            touch.Open();
+                            touch.DtrEnable = true;
+                            touch.DtrEnable = false;
+                            Thread.Sleep(100);
+                            touch.Close();
+                        }
+
+                        // Wait for the bootloader to enumerate (new PID, usually a new COM port)
+                        var deadline = DateTime.UtcNow.AddSeconds(10);
+                        while ((bootPort = GetComPortByVidPid(controllerVID, controllerBootloaderPID)) == null)
+                        {
+                            if (DateTime.UtcNow > deadline)
+                                throw new SamdFlashException("Controller did not enter bootloader mode. Double-tap the reset button and try again.");
+                            Thread.Sleep(250);
+                        }
+                        Thread.Sleep(500); // let the CDC port settle
+                    }
+
+                    using var flasher = new Samd21Flasher(bootPort, Log);
+                    flasher.FlashFile(firmwarePath);
+                });
+                Log("Firmware update finished successfully.");
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
-                {
-                    ControllerLogTextBox.AppendText("Firmware update failed!\r\n");
-                    ControllerLogTextBox.ScrollToEnd();
-                });
+                Log($"Error: {ex.Message}");
+                Log("Firmware update failed!");
             }
             finally
             {
@@ -210,65 +208,32 @@ namespace FanGuardianWpf
             }
         }
 
-        async Task RunWithESPTool(string firmwarePath)
+        async Task FlashDisplay(string port, string firmwarePath)
         {
             DisplayFlashButton.IsEnabled = false;
 
-            ProcessStartInfo startInfo = new ProcessStartInfo();
-            startInfo.WorkingDirectory = binariesDirectory;
-            startInfo.FileName = esptoolExePath;
-            startInfo.Arguments = $"write_flash 0x0 \"{firmwarePath}\"";
-            startInfo.RedirectStandardOutput = true;
-            startInfo.RedirectStandardError = true;
-            startInfo.UseShellExecute = false;
-            startInfo.CreateNoWindow = true;
+            void Log(string msg) => Dispatcher.InvokeAsync(() =>
+            {
+                DisplayLogTextBox.AppendText($"{msg}\r\n");
+                DisplayLogTextBox.ScrollToEnd();
+            });
 
             DisplayLogTextBox.AppendText($"Firmware update started...\r\n");
-            DisplayLogTextBox.AppendText($"{startInfo.FileName} {startInfo.Arguments}\r\n");
-
-            Process process = new Process
-            {
-                StartInfo = startInfo,
-            };
-
-            process.OutputDataReceived += (sender, args) =>
-            {
-                if (!string.IsNullOrEmpty(args.Data))
-                {
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        DisplayLogTextBox.AppendText($"{args.Data}\r\n");
-                        DisplayLogTextBox.ScrollToEnd();
-                    });
-                }
-            };
-
-            process.ErrorDataReceived += (sender, args) =>
-            {
-                if (!string.IsNullOrEmpty(args.Data))
-                {
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        DisplayLogTextBox.AppendText($"{args.Data}\r\n");
-                        DisplayLogTextBox.ScrollToEnd();
-                    });
-                }
-            };
+            DisplayLogTextBox.AppendText($"Flashing {firmwarePath} to 0x0 on {port}\r\n");
 
             try
             {
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-                await Task.Run(() => process.WaitForExit());
+                await Task.Run(() =>
+                {
+                    using var flasher = new Esp32S3Flasher(port, Log);
+                    flasher.FlashFile(firmwarePath, 0x0);
+                });
+                Log("Firmware update finished successfully.");
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
-                {
-                    DisplayLogTextBox.AppendText("Firmware update failed!\r\n");
-                    DisplayLogTextBox.ScrollToEnd();
-                });
+                Log($"Error: {ex.Message}");
+                Log("Firmware update failed!");
             }
             finally
             {
@@ -279,94 +244,35 @@ namespace FanGuardianWpf
         private async Task runControllerUpdate()
         {
             string? selectedVersion = ControllerVersionComboBox.SelectedItem as string;
+            if (selectedVersion == null)
+            {
+                MessageBox.Show("Please select a firmware version.");
+                return;
+            }
 
             try
             {
                 await DownloadFirmware("FanGuardianController", selectedVersion, controllerFirmwareFileBaseName, ControllerLogTextBox);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 MessageBox.Show("Firmware download failed. Operation canceled.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
-            string comPortA = GetComPortByVidPid(controllerVID, controllerPID);
-            string comPortB = GetComPortByVidPid(controllerVID, controllerBootloaderPID);
-
-            if (!string.IsNullOrEmpty(comPortA))
-            {
-                // Enter bootloader uploader mode
-                using (SerialPort serialPort = new SerialPort(comPortA, 1200))
-                {
-                    serialPort.Open();
-                    serialPort.DtrEnable = true;
-                    serialPort.DtrEnable = false;
-
-                    // Close the serial port after a short delay
-                    System.Threading.Thread.Sleep(100);
-                    serialPort.Close();
-                }
-
-                System.Threading.Thread.Sleep(500);
-                comPortB = GetComPortByVidPid(controllerVID, controllerBootloaderPID);
-                await RunWithBOSSAC(comPortB, $"{firmwareDir}/{selectedVersion}-{controllerFirmwareFileBaseName}");
-            }
-            else if (!string.IsNullOrEmpty(comPortB))
-            {
-                await RunWithBOSSAC(comPortB, $"{firmwareDir}/{selectedVersion}-{controllerFirmwareFileBaseName}");
-            }
-            else
-            {
-                MessageBox.Show("FanGuardian controller device not connected.");
-            }
+            await FlashController(System.IO.Path.Combine(firmwareDir, $"{selectedVersion}-{controllerFirmwareFileBaseName}"));
         }
 
         // For custom firmware on Controller
         private async Task runControllerUpdateCustom()
         {
-            string comPortA = GetComPortByVidPid(controllerVID, controllerPID);
-            string comPortB = GetComPortByVidPid(controllerVID, controllerBootloaderPID);
-
-            if (!string.IsNullOrEmpty(comPortA))
+            if (string.IsNullOrEmpty(filePathCustContrFw))
             {
-                // Enter bootloader uploader mode
-                using (SerialPort serialPort = new SerialPort(comPortA, 1200))
-                {
-                    serialPort.Open();
-                    serialPort.DtrEnable = true;
-                    serialPort.DtrEnable = false;
+                MessageBox.Show("No custom firmware selected!");
+                return;
+            }
 
-                    // Close the serial port after a short delay
-                    System.Threading.Thread.Sleep(100);
-                    serialPort.Close();
-                }
-
-                System.Threading.Thread.Sleep(500);
-                comPortB = GetComPortByVidPid(controllerVID, controllerBootloaderPID);
-                if (string.IsNullOrEmpty(filePathCustContrFw))
-                {
-                    MessageBox.Show("No custom firmware selected!");
-                }
-                else
-                {
-                    await RunWithBOSSAC(comPortB, $"{filePathCustContrFw}");
-                }
-            }
-            else if (!string.IsNullOrEmpty(comPortB))
-            {
-                if (string.IsNullOrEmpty(filePathCustContrFw))
-                {
-                    MessageBox.Show("No custom firmware selected!");
-                }
-                else
-                {
-                    await RunWithBOSSAC(comPortB, $"{filePathCustContrFw}");
-                }
-            }
-            else
-            {
-                MessageBox.Show("FanGuardian controller device not connected.");
-            }
+            await FlashController(filePathCustContrFw);
         }
 
 
@@ -389,7 +295,7 @@ namespace FanGuardianWpf
 
             if (!string.IsNullOrEmpty(comPortA))
             {
-                await RunWithESPTool($"{firmwareDir}/{selectedVersion}-{displayFirmwareFileBaseName}-{version}.bin");
+                await FlashDisplay(comPortA, $"{firmwareDir}/{selectedVersion}-{displayFirmwareFileBaseName}-{version}.bin");
             }
             else
             {
@@ -411,7 +317,7 @@ namespace FanGuardianWpf
                 }
                 else
                 {
-                    await RunWithESPTool($"{filePathCustDispFw}");
+                    await FlashDisplay(comPortA, filePathCustDispFw);
                 }
             }
             else

@@ -7,9 +7,16 @@ The FanGuardian Updater is a software designed to change the firmware on _FanGua
 </p>
 
 
-This program uses BOSSA and esptool cli third-party binary to flash _FanGuardian Controller_ and _FanGuardian Display_, respectively.
-BOSSA is released under the terms of the BSD license as specified [here](https://raw.githubusercontent.com/shumatech/BOSSA/refs/heads/master/LICENSE).
-See the source code at https://gihthub.com/shumatech/BOSSA. While esptool is released under the terms of the [GNU license](https://github.com/espressif/esptool/blob/master/LICENSE) and it is available at https://github.com/espressif/esptool.
+Both devices are flashed by built-in C# code:
+- _FanGuardian Controller_ (ATSAMD21G18): SAM-BA bootloader protocol, see `FanGuardianUpdater/Samd/Samd21Flasher.cs` (replaces [BOSSA](https://github.com/shumatech/BOSSA)).
+- _FanGuardian Display_ (ESP32-S3): Espressif serial bootloader protocol, see `FanGuardianUpdater/Esp/Esp32S3Flasher.cs` (replaces [esptool](https://github.com/espressif/esptool)).
+
+# Verifying a release
+Releases are built by GitHub Actions from this repository (see `.github/workflows/build.yml`) and carry a signed build provenance attestation. You can verify a downloaded zip with the GitHub CLI:
+
+```
+gh attestation verify FanGuardianUpdater-<version>-win-x64.zip --repo SingularityComputers/FanGuardianUpdater
+```
 
 # Flashing the firmware
 
